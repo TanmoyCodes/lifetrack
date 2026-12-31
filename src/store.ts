@@ -83,6 +83,7 @@ export function describe(e: unknown) {
   return e instanceof Error ? e.message : 'Storage is unavailable.'
 }
 function fail(e: unknown) {
+  console.error('[LifeTrack] Storage or synchronization failure', e)
   set({ error: describe(e), loading: false })
   notify('Could not sync or save. ' + describe(e).slice(0, 110))
 }

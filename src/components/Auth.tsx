@@ -45,6 +45,7 @@ export default function Auth({ close, remove = false }: { close: () => void; rem
       else await f.login(email, password, signup)
       close()
     } catch (e) {
+      console.error('[LifeTrack] Authentication action failed', { method, error: e })
       warn(describe(e))
     } finally {
       start(false)

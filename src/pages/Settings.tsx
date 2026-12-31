@@ -65,11 +65,18 @@ export default function Settings() {
             {id ? (
               <button
                 className="secondary"
-                disabled={pending > 0}
                 onClick={async () => {
+                  if (
+                    pending > 0 &&
+                    !confirm(
+                      `${pending} change${pending === 1 ? '' : 's'} haven't synced. They will remain saved on this browser under this account and retry when you sign back in. Sign out anyway?`,
+                    )
+                  )
+                    return
                   try {
                     await (await import('../services/firebase')).logout()
                   } catch (e) {
+                    console.error('[LifeTrack] Sign out failed', e)
                     notify(describe(e))
                   }
                 }}
@@ -165,7 +172,9 @@ export default function Settings() {
           </section>
           <section className="card pad stack">
             <h2>Study subjects</h2>
-            <p>Add the subjects you personally study. They will be available when logging study time.</p>
+            <p>
+              Add the subjects you personally study. They will be available when logging study time.
+            </p>
             {Object.entries(items).map(
               ([k, v]) =>
                 v.kind === 'subject' && (
@@ -205,7 +214,9 @@ export default function Settings() {
           </section>
           <section className="card pad stack">
             <h2>Custom activities</h2>
-            <p>Add an activity title and choose its icon from the activity picker while logging time.</p>
+            <p>
+              Add an activity title and choose its icon from the activity picker while logging time.
+            </p>
             {Object.entries(items).map(
               ([key, value]) =>
                 value.kind === 'activity' && (
