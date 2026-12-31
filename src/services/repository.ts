@@ -138,7 +138,16 @@ export class Repository {
       while (this.alive && navigator.onLine) {
         const first = await db.transaction('queue').store.openCursor()
         if (!first) break
-        await this.remote!.write(first.value)
+        try {
+          await this.remote!.write(first.value)
+        } catch (e) {
+          console.error(
+            '[LifeTrack] Cloud write failed',
+            { collection: first.value.kind, documentId: first.value.id },
+            e,
+          )
+          throw e
+        }
         await db.delete('queue', first.key)
         if (this.alive) {
           this.refresh()

@@ -95,7 +95,14 @@ export function cloud(id: string): Remote {
             error(e)
           }
         },
-        error,
+        (e) => {
+          console.error(
+            '[LifeTrack] Firestore listener failed',
+            { collection: kind, range: [a, b] },
+            e,
+          )
+          error(e)
+        },
       )
     },
     async write(op) {
