@@ -4,11 +4,11 @@ service cloud.firestore {
   function text(s) { return s is string && s.size() > 0 && s.size() <= 60 && s.matches('^[^ ].*'); }
   function date(s) { return s is string && s.matches('^[1-9][0-9]{3}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$'); }
   function timezone(s) { return s is string && s.size() <= 80 && s.matches('^[a-zA-Z_0-9+/-]+$'); }
-  function activity(s) { return s in ['sleep','care','commute','plan','work','extra','fitness','family','friends','digital','leisure','cooking','dining','learning','misc','travel','study']; }
+  function activity(s) { return s in ['sleep','care','commute','plan','work','extra','fitness','family','friends','digital','leisure','cooking','dining','learning','misc','travel','study'] || (s is string && s.matches('^custom-[a-f0-9-]{36}$')); }
   function slot(e) {
-   return e.note.matches('(?s)^.{0,500}$') &&
+   return e.note.matches('(?s)^.{0,500}$') && activity(e.activity) &&
     (e.activity == 'study' ? e.size()==3 && e.subject.matches('^[^ ].{0,59}$') :
-     (e.size()==2 && e.activity.matches('^(sleep|care|commute|plan|work|extra|fitness|family|friends|digital|leisure|cooking|dining|learning|misc|travel)$')));
+     (e.size()==2 && e.activity.matches('^(sleep|care|commute|plan|work|extra|fitness|family|friends|digital|leisure|cooking|dining|learning|misc|travel|custom-[a-f0-9-]{36})$')));
   }
   function entries(m) {
    let blank = {'activity':'study','subject':'x','note':''};
@@ -39,8 +39,10 @@ service cloud.firestore {
     && slot(m.get('23',blank));
   }
   function settings(d) {
-   return d.keys().hasOnly(['kind','name','theme','colorTheme','timezone','week','clock','period','alerts','time','showGoals'])
+   return d.keys().hasOnly(['kind','name','theme','colorTheme','iconColor','font','timezone','week','clock','period','alerts','time','showGoals'])
     && (!d.keys().hasAny(['colorTheme']) || d.colorTheme in ['Forest','Ocean','Violet','Rose','Amber'])
+    && (!d.keys().hasAny(['iconColor']) || d.iconColor in ['Activity colors','Theme color','Forest','Ocean','Violet','Rose','Amber'])
+    && (!d.keys().hasAny(['font']) || d.font in ['Inter','System','Serif'])
     && d.kind == 'settings' && text(d.name) && timezone(d.timezone)
     && d.theme in ['Light','Dark','System'] && d.week in [0,1] && d.clock in ['12','24']
     && d.period in ['Daily','Weekly','Monthly','Quarterly','Yearly','All time','Custom']
@@ -57,6 +59,7 @@ service cloud.firestore {
    return k=='settings'?settings(d):(
     k.matches('^[a-f0-9-]{36}$') &&
     ((d.kind=='subject' && d.keys().hasOnly(['kind','name']) && text(d.name))
+    || (d.kind=='activity' && d.keys().hasOnly(['kind','name','icon']) && text(d.name) && d.icon in ['sleep','care','commute','plan','work','extra','fitness','family','friends','digital','leisure','cooking','dining','learning','misc','travel','study'])
     || (d.kind=='template' && d.keys().hasOnly(['kind','name','entries']) && text(d.name) && entries(d.entries))
     || (d.kind=='goal' && goal(d))));
   }

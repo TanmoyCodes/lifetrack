@@ -3,8 +3,6 @@ import { Link, useSearchParams } from 'react-router-dom'
 import {
   Area,
   AreaChart,
-  BarChart,
-  Bar,
   Line,
   LineChart,
   PieChart,
@@ -17,14 +15,15 @@ import {
   CartesianGrid,
 } from 'recharts'
 import {
-  activities,
-  ids,
+  activityIds,
+  activityInfo,
   periods,
   goals,
   hours,
   dateSchema,
   type Days,
   type Period,
+  type Activity,
 } from '../model'
 import { useLife, useRange } from '../store'
 import {
@@ -46,7 +45,14 @@ import { Arrows, DateInput, Ring, GoalLine, Skeleton, Bar as Meter } from '../co
 import Heatmap from '../components/Heatmap'
 const colors = ['#8854ce', '#167c61', '#3175d5', '#d06c1e', '#bd4777', '#168ca7', '#626fc2']
 const pct = (n: number, d: number) => (d ? ((100 * n) / d).toFixed(2) + '%' : '0%')
-function groups(days: Days, r: Range, grain: Period, w: Week, subjects: string[]) {
+function groups(
+  days: Days,
+  r: Range,
+  grain: Period,
+  w: Week,
+  activityList: Activity[],
+  subjects: string[],
+) {
   const slots = new Map<
     string,
     { name: string; capacity: number; [key: string]: string | number }
@@ -69,13 +75,13 @@ function groups(days: Days, r: Range, grain: Period, w: Week, subjects: string[]
         ),
         capacity: 0,
       }
-      for (const id of ids) row[id] = 0
+      for (const id of activityList) row[id] = 0
       subjects.forEach((_, i) => (row!['s' + i] = 0))
       slots.set(key, row)
     }
     row.capacity += 24
     for (const e of Object.values(days[d]?.entries || {})) {
-      row[e.activity] = Number(row[e.activity]) + 1
+      row[e.activity] = Number(row[e.activity] || 0) + 1
       if (e.subject) {
         const k = 's' + subjects.indexOf(e.subject)
         row[k] = Number(row[k] || 0) + 1
@@ -163,18 +169,26 @@ export default function Analytics() {
   const stats = useMemo(() => summarize(days, r, now), [days, r[0], r[1], now])
   const past = summarize(days, prev, now)
   const { totals: t, subjects, logged, total, top } = stats
+  const activityList = useMemo(() => activityIds(items), [items])
   const names = Object.keys(subjects).sort((a, b) => subjects[b] - subjects[a])
   const grain =
     n > 1096 ? 'Yearly' : n > 100 ? 'Monthly' : n > 35 || (weekly && n > 7) ? 'Weekly' : 'Daily'
-  const rows = useMemo(() => groups(days, r, grain, w, names), [days, r[0], r[1], grain, w])
+  const rows = useMemo(
+    () => groups(days, r, grain, w, activityList, names),
+    [days, r[0], r[1], grain, w, activityList, names],
+  )
   const bestMonth =
     grain === 'Monthly' && t.study
       ? rows.reduce((a, b) => (+a.study >= +b.study ? a : b)).name
       : '—'
-  const active = ids.filter((i) => t[i])
-  const compare = ids
+  const active = activityList.filter((i) => t[i])
+  const compare = activityList
     .filter((i) => t[i] || past.totals[i])
-    .map((i) => ({ name: activities[i][0], current: t[i], previous: past.totals[i] }))
+    .map((i) => ({
+      name: activityInfo(i, items)[0],
+      current: t[i],
+      previous: past.totals[i] || 0,
+    }))
   const goalList = goals(items).filter(
     ([, g]) =>
       g.cycle === period && g.active && g.start <= r[1] && (!study || g.activity === 'study'),
@@ -183,7 +197,11 @@ export default function Analytics() {
   const avg = (v: number) => (v / n).toFixed(2) + 'h'
   const dist = study
     ? names.map((name, i) => ({ name, value: subjects[name], fill: colors[i % colors.length] }))
-    : active.map((i) => ({ name: activities[i][0], value: t[i], fill: activities[i][1] }))
+    : active.map((i) => ({
+        name: activityInfo(i, items)[0],
+        value: t[i],
+        fill: activityInfo(i, items)[1],
+      }))
   const sum = study ? t.study : logged
   function switchTo(p: Period) {
     set(p)
@@ -339,12 +357,14 @@ export default function Analytics() {
                     title =
                       time(+h, prefs.clock) +
                       ' · ' +
-                      (e ? activities[e.activity][0] + ' 1h (4.17%)' : 'Unlogged')
+                      (e ? activityInfo(e.activity, items)[0] + ' 1h (4.17%)' : 'Unlogged')
                   return (
                     <Link
                       key={h}
                       className="grow h-12 rounded-sm"
-                      style={{ background: e ? activities[e.activity][1] : 'var(--track)' }}
+                      style={{
+                        background: e ? activityInfo(e.activity, items)[1] : 'var(--track)',
+                      }}
                       aria-label={title}
                       title={title}
                       to={'/?date=' + r[0]}
@@ -429,22 +449,24 @@ export default function Analytics() {
                         ))}
                       </LineChart>
                     ) : (
-                      <BarChart data={rows}>
+                      <LineChart data={rows}>
                         <CartesianGrid vertical={false} stroke="var(--line)" />
                         <XAxis dataKey="name" {...axis} />
                         <YAxis width={36} {...axis} />
                         {tip(total)}
                         {active.map((i) => (
-                          <Bar
+                          <Line
                             key={i}
-                            stackId="hours"
                             dataKey={i}
-                            fill={activities[i][1]}
-                            name={activities[i][0]}
+                            name={activityInfo(i, items)[0]}
+                            type="monotone"
+                            stroke={activityInfo(i, items)[1]}
+                            strokeWidth={2}
+                            dot={rows.length < 35}
                             isAnimationActive={false}
                           />
                         ))}
-                      </BarChart>
+                      </LineChart>
                     )}
                   </Frame>
                   {!study && (
@@ -452,21 +474,21 @@ export default function Analytics() {
                       <label>
                         Trend activity
                         <select value={area} onChange={(e) => metric(e.target.value)}>
-                          {ids.map((i) => (
+                          {activityList.map((i) => (
                             <option key={i} value={i}>
-                              {activities[i][0]}
+                              {activityInfo(i, items)[0]}
                             </option>
                           ))}
                         </select>
                       </label>
-                      <Frame title={activities[area as keyof typeof activities][0] + ' trend'}>
+                      <Frame title={activityInfo(area as Activity, items)[0] + ' trend'}>
                         <AreaChart data={rows}>
                           <XAxis dataKey="name" {...axis} />
                           <YAxis width={36} {...axis} />
                           {tip(total)}
                           <Area
                             dataKey={area}
-                            name={activities[area as keyof typeof activities][0]}
+                            name={activityInfo(area as Activity, items)[0]}
                             fill="var(--accent)"
                             stroke="var(--accent)"
                             fillOpacity={0.16}
@@ -483,7 +505,7 @@ export default function Analytics() {
                           {x.name} ·{' '}
                           {(study
                             ? names.map((s, j) => s + ' ' + x['s' + j] + 'h')
-                            : active.map((k) => activities[k][0] + ' ' + x[k] + 'h')
+                            : active.map((k) => activityInfo(k, items)[0] + ' ' + x[k] + 'h')
                           ).join(' · ')}
                         </p>
                       ))}
@@ -506,11 +528,11 @@ export default function Analytics() {
                   </tr>
                 </thead>
                 <tbody>
-                  {ids.map((i) => (
+                  {activityList.map((i) => (
                     <tr key={i}>
                       <td>
-                        <i style={{ background: activities[i][1] }} />
-                        {activities[i][0]}
+                        <i style={{ background: activityInfo(i, items)[1] }} />
+                        {activityInfo(i, items)[0]}
                       </td>
                       <td>{t[i]}</td>
                       <td>{(t[i] / 24).toFixed(1)}</td>
@@ -531,13 +553,28 @@ export default function Analytics() {
           {period !== 'All time' && compare.length > 0 && !study && (
             <>
               <Frame title="Current vs previous period">
-                <BarChart layout="vertical" data={compare}>
-                  <XAxis type="number" {...axis} />
-                  <YAxis type="category" dataKey="name" width={105} {...axis} />
+                <LineChart data={compare}>
+                  <CartesianGrid vertical={false} stroke="var(--line)" />
+                  <XAxis dataKey="name" {...axis} />
+                  <YAxis width={36} {...axis} />
                   {tip(total, past.total)}
-                  <Bar dataKey="current" name="Current" fill="var(--accent-strong)" />
-                  <Bar dataKey="previous" name="Previous" fill="#98b3c7" />
-                </BarChart>
+                  <Line
+                    dataKey="current"
+                    name="Current"
+                    type="monotone"
+                    stroke="var(--accent-strong)"
+                    strokeWidth={2}
+                    dot
+                  />
+                  <Line
+                    dataKey="previous"
+                    name="Previous"
+                    type="monotone"
+                    stroke="var(--secondary)"
+                    strokeWidth={2}
+                    dot
+                  />
+                </LineChart>
               </Frame>
               <div className="card pad stack">
                 <p>

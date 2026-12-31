@@ -9,6 +9,10 @@ import {
   type Goal,
   ids,
   settingsSchema,
+  activityIds,
+  activityInfo,
+  customActivityId,
+  custom,
 } from '../model'
 import {
   adjacent,
@@ -84,14 +88,38 @@ describe('hourly log and synchronization', () => {
     if (a.kind !== 'days' || b.kind !== 'days' || c.kind !== 'days') throw Error()
     expect(apply(apply(apply(undefined, a), b), c).entries).toEqual({ '01': study, '02': study })
   })
+  it('accepts and counts user-defined activities without preset study subjects', () => {
+    const key = '33333333-3333-3333-3333-333333333333'
+    const id = customActivityId(key)
+    const items = { [key]: { kind: 'activity' as const, name: 'Gardening', icon: 'family' as const } }
+    const customEntry: Entry = { activity: id, subject: null, note: '' }
+    const customDays: Days = {
+      [date]: { date, timezone, entries: { '00': customEntry } },
+    }
+    expect(activityIds(items)).toContain(id)
+    expect(activityInfo(id, items)[0]).toBe('Gardening')
+    expect(custom({})).toEqual([])
+    expect(custom({ subject: { kind: 'subject', name: 'Physics' } })).toEqual(['Physics'])
+    expect(entrySchema.safeParse(customEntry).success).toBe(true)
+    expect(summarize(customDays, r, now).totals[id]).toBe(1)
+  })
 })
 describe('settings', () => {
   it('defaults the color theme for existing preferences and rejects unsupported palettes', () => {
     const existing = Object.fromEntries(
-      Object.entries(defaults).filter(([key]) => key !== 'colorTheme'),
+      Object.entries(defaults).filter(
+        ([key]) => !['colorTheme', 'iconColor', 'font'].includes(key),
+      ),
     )
-    expect(settingsSchema.parse(existing).colorTheme).toBe('Forest')
-    expect(settingsSchema.safeParse({ ...defaults, colorTheme: 'Unknown' }).success).toBe(false)
+    expect(settingsSchema.parse(existing)).toMatchObject({
+      colorTheme: 'Forest',
+      iconColor: 'Activity colors',
+      font: 'Inter',
+    })
+    expect(
+      settingsSchema.safeParse({ ...defaults, colorTheme: 'Unknown', iconColor: 'Unknown' }).success,
+    ).toBe(false)
+    expect(settingsSchema.safeParse({ ...defaults, font: 'Comic' }).success).toBe(false)
   })
 })
 describe('derived statistics', () => {

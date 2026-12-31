@@ -67,8 +67,8 @@ export default function Backup({ close }: { close: () => void }) {
             </p>
           )}
           <p>
-            Full JSON includes hours, preferences, subjects, goals and routines. CSV contains hourly
-            logs only. Keep exports private.
+            Full JSON includes hours, preferences, subjects, activities, goals and routines. CSV
+            contains hourly logs only. Keep exports private.
           </p>
           <label className="row">
             <input type="checkbox" checked={study} onChange={(e) => filter(e.target.checked)} />

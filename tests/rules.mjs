@@ -77,11 +77,37 @@ test('24 non-study entries, full template and settings are accepted', async () =
       entries: all,
     }),
   )
+  const activityKey = '33333333-3333-3333-3333-333333333333'
+  await assertSucceeds(
+    setDoc(doc(alice, 'users/alice/items/' + activityKey), {
+      kind: 'activity',
+      name: 'Gardening',
+      icon: 'family',
+    }),
+  )
+  await assertFails(
+    setDoc(doc(alice, 'users/alice/items/44444444-4444-4444-4444-444444444444'), {
+      kind: 'activity',
+      name: 'Gardening',
+      icon: 'unknown',
+    }),
+  )
+  await assertSucceeds(
+    setDoc(ref, {
+      ...record,
+      entries: {
+        ...full,
+        '00': { activity: 'custom-' + activityKey, note: 'Gardening' },
+      },
+    }),
+  )
   const settings = {
     kind: 'settings',
     name: 'Alex',
     theme: 'System',
     colorTheme: 'Forest',
+    iconColor: 'Activity colors',
+    font: 'Inter',
     timezone: 'Asia/Kolkata',
     week: 1,
     clock: '12',
@@ -90,12 +116,16 @@ test('24 non-study entries, full template and settings are accepted', async () =
     time: '20:30',
     showGoals: true,
   }
-  const { colorTheme, ...legacySettings } = settings
+  const { colorTheme, iconColor, font, ...legacySettings } = settings
   await assertSucceeds(setDoc(doc(alice, 'users/alice/items/settings'), legacySettings))
   await assertSucceeds(setDoc(doc(alice, 'users/alice/items/settings'), settings))
   await assertFails(
     setDoc(doc(alice, 'users/alice/items/settings'), { ...settings, colorTheme: 'Unknown' }),
   )
+  await assertFails(
+    setDoc(doc(alice, 'users/alice/items/settings'), { ...settings, iconColor: 'Unknown' }),
+  )
+  await assertFails(setDoc(doc(alice, 'users/alice/items/settings'), { ...settings, font: 'Comic' }))
   await assertFails(setDoc(ref, { ...record, entries: { '01': { ...entry, extra: 'bad' } } }))
 })
 test('recent reauthentication locks writes during deletion, reads and deletes still work', async () => {

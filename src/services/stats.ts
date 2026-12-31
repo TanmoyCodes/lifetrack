@@ -86,7 +86,7 @@ export function count(entries: Entries = {}, activity?: Activity, subject?: stri
 export function summarize(days: Days, r: Range, now: ReturnType<typeof clock>) {
   const total = length(r) * 24,
     elapsed = Math.max(0, Math.min(total, (length([r[0], now.date]) - 1) * 24 + now.hour))
-  const totals = Object.fromEntries(ids.map((i) => [i, 0])) as Record<Activity, number>
+  const totals: Record<string, number> = Object.fromEntries(ids.map((i) => [i, 0]))
   const subjects: Record<string, number> = Object.create(null)
   let logged = 0,
     past = 0,
@@ -99,7 +99,7 @@ export function summarize(days: Days, r: Range, now: ReturnType<typeof clock>) {
     let study = 0
     for (const [h, e] of Object.entries(days[d].entries)) {
       logged++
-      totals[e.activity]++
+      totals[e.activity] = (totals[e.activity] || 0) + 1
       if (d < now.date || (d === now.date && +h < now.hour)) past++
       if (e.subject) {
         subjects[e.subject] = (subjects[e.subject] || 0) + 1

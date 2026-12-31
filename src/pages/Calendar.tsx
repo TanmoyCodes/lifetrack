@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { addMonths, parseISO, getDay } from 'date-fns'
 import { Check, Search } from 'lucide-react'
 import { useLife, useRange } from '../store'
-import { ids, activities, custom } from '../model'
+import { activityIds, activityInfo, custom } from '../model'
 import { bounds, dates, label, count, key, time } from '../services/stats'
 import { Arrows, Icon, Select, Skeleton } from '../components/ui'
 import { allDates } from '../services/repository'
@@ -26,9 +26,9 @@ export default function Calendar() {
         .sort()
         .filter(
           ([, e]) =>
-            (a === 'All activities' || activities[e.activity][0] === a) &&
+            (a === 'All activities' || activityInfo(e.activity, items)[0] === a) &&
             (sub === 'All subjects' || e.subject === sub) &&
-            [e.note, e.subject, d, activities[e.activity][0]]
+            [e.note, e.subject, d, activityInfo(e.activity, items)[0]]
               .join(' ')
               .toLowerCase()
               .includes(q.toLowerCase()),
@@ -109,7 +109,7 @@ export default function Calendar() {
           <Select
             title="Activity"
             value={a}
-            options={['All activities', ...ids.map((i) => activities[i][0])]}
+            options={['All activities', ...activityIds(items).map((i) => activityInfo(i, items)[0])]}
             onChange={select}
           />
           <Select
@@ -138,7 +138,7 @@ export default function Calendar() {
             <Link key={d + h} className="row" to={'/?date=' + d}>
               <Icon id={e.activity} />
               <div>
-                <b>{e.subject || activities[e.activity][0]}</b>
+                <b>{e.subject || activityInfo(e.activity, items)[0]}</b>
                 <small>
                   {label(d)} · {time(+h, prefs.clock)} {e.note && '· ' + e.note}
                 </small>

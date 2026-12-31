@@ -39,8 +39,9 @@ export const ids = [
   'travel',
   'study',
 ] as const
-export type Activity = (typeof ids)[number]
-export const activities: Record<Activity, [string, string, LucideIcon]> = {
+export type BuiltinActivity = (typeof ids)[number]
+export type Activity = BuiltinActivity | `custom-${string}`
+export const activities: Record<BuiltinActivity, [string, string, LucideIcon]> = {
   sleep: ['Sleep', '#585bc7', Moon],
   care: ['Personal care', '#08867e', Bath],
   commute: ['Commute / Travel', '#64748b', TrainFront],
@@ -59,7 +60,11 @@ export const activities: Record<Activity, [string, string, LucideIcon]> = {
   travel: ['Travel to new places', '#259dd7', Plane],
   study: ['Study', '#8854ce', GraduationCap],
 }
-export const subjects = ['DSA', 'AI', 'Java', 'Springboard']
+const customActivitySchema = z
+  .string()
+  .regex(/^custom-[a-f0-9-]{36}$/)
+  .transform((id): `custom-${string}` => id as `custom-${string}`)
+export const activitySchema = z.union([z.enum(ids), customActivitySchema])
 export const hours = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'))
 export const periods = [
   'Daily',
@@ -72,6 +77,8 @@ export const periods = [
 ] as const
 export type Period = (typeof periods)[number]
 export const colorThemes = ['Forest', 'Ocean', 'Violet', 'Rose', 'Amber'] as const
+export const iconColors = ['Activity colors', 'Theme color', ...colorThemes] as const
+export const fontOptions = ['Inter', 'System', 'Serif'] as const
 export const cycles = ['Daily', 'Weekly', 'Monthly', 'Yearly'] as const
 export const zones = Array.from(
   new Set(['Asia/Kolkata', 'UTC', ...Intl.supportedValuesOf('timeZone')]),
@@ -98,7 +105,7 @@ const zone = z
       return false
     }
   })
-const pair = { activity: z.enum(ids), subject: subject.nullable() }
+const pair = { activity: activitySchema, subject: subject.nullable() }
 export const entrySchema = z
   .strictObject({ ...pair, note: z.string().max(500) })
   .refine((e) => (e.activity === 'study' ? !!e.subject : e.subject === null))
@@ -120,6 +127,8 @@ export const settingsSchema = z.strictObject({
   name: word,
   theme: z.enum(['System', 'Light', 'Dark']),
   colorTheme: z.enum(colorThemes).default('Forest'),
+  iconColor: z.enum(iconColors).default('Activity colors'),
+  font: z.enum(fontOptions).default('Inter'),
   timezone: zone,
   week: z.union([z.literal(0), z.literal(1)]),
   clock: z.enum(['12', '24']),
@@ -134,6 +143,8 @@ export const defaults: Settings = {
   name: 'Tanmoy',
   theme: 'System',
   colorTheme: 'Forest',
+  iconColor: 'Activity colors',
+  font: 'Inter',
   timezone: 'Asia/Kolkata',
   week: 1,
   clock: '12',
@@ -163,14 +174,34 @@ export const itemSchema = z.union([
   goalSchema,
   z.strictObject({ kind: z.literal('template'), name: word, entries: slots }),
   z.strictObject({ kind: z.literal('subject'), name: subject }),
+  z.strictObject({ kind: z.literal('activity'), name: word, icon: z.enum(ids) }),
 ])
 export type Item = z.infer<typeof itemSchema>
 export type Items = Record<string, Item>
 export const itemKey = z.string().regex(/^(settings|[a-f0-9-]{36})$/)
+export const customActivityId = (key: string): `custom-${string}` => `custom-${key}`
+export function activityIds(items: Items): Activity[] {
+  const custom = Object.entries(items)
+    .filter(([, value]) => value.kind === 'activity')
+    .sort(([, a], [, b]) =>
+      a.kind === 'activity' && b.kind === 'activity' ? a.name.localeCompare(b.name) : 0,
+    )
+    .map(([key]) => customActivityId(key))
+  return [...ids, ...custom]
+}
+export function activityInfo(id: Activity, items: Items): [string, string, LucideIcon] {
+  if (id.startsWith('custom-')) {
+    const item = items[id.slice(7)]
+    if (item?.kind === 'activity') {
+      const [, color, Icon] = activities[item.icon]
+      return [item.name, color, Icon]
+    }
+  }
+  return activities[id as BuiltinActivity] || ['Custom activity', '#777881', Shapes]
+}
 export function custom(items: Items) {
   return Array.from(
     new Set([
-      ...subjects,
       ...Object.values(items).flatMap((i) => (i.kind === 'subject' ? [i.name] : [])),
     ]),
   )

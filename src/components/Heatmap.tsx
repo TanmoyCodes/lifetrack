@@ -1,16 +1,18 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getDay, parseISO } from 'date-fns'
-import { activities, ids, type Activity, type Days } from '../model'
+import { activityIds, activityInfo, type Activity, type Days } from '../model'
 import { count, dates, label, type Range, type Week } from '../services/stats'
+import { useLife } from '../store'
 export default function Heatmap({ days, r, week }: { days: Days; r: Range; week: Week }) {
+  const items = useLife((s) => s.items)
   const [mode, set] = useState<Activity | ''>('study'),
     [picked, pick] = useState('')
   const series = dates(r),
     offset = (getDay(parseISO(r[0])) - week + 7) % 7
   const value = (s: string) => count(days[s]?.entries, mode || undefined)
-  const name = mode ? activities[mode][0] : 'Logging consistency',
-    color = mode ? activities[mode][1] : 'var(--accent-strong)'
+  const name = mode ? activityInfo(mode, items)[0] : 'Logging consistency',
+    color = mode ? activityInfo(mode, items)[1] : 'var(--accent-strong)'
   const entries = days[picked]?.entries || {}
   const maximum = Math.max(mode ? 4 : 24, ...series.map(value))
   return (
@@ -23,9 +25,9 @@ export default function Heatmap({ days, r, week }: { days: Days; r: Range; week:
           onChange={(e) => set(e.target.value as Activity)}
         >
           <option value="">Logging consistency</option>
-          {ids.map((i) => (
+          {activityIds(items).map((i) => (
             <option value={i} key={i}>
-              {activities[i][0]}
+              {activityInfo(i, items)[0]}
             </option>
           ))}
         </select>

@@ -55,6 +55,8 @@ function App() {
   useEffect(() => {
     const media = matchMedia('(prefers-color-scheme:dark)')
     document.documentElement.dataset.palette = prefs.colorTheme || 'Forest'
+    document.documentElement.dataset.iconColor = prefs.iconColor || 'Activity colors'
+    document.documentElement.dataset.font = prefs.font || 'Inter'
     const theme = () =>
       document.documentElement.classList.toggle(
         'dark',
@@ -63,7 +65,7 @@ function App() {
     theme()
     media.addEventListener('change', theme)
     return () => media.removeEventListener('change', theme)
-  }, [prefs.theme, prefs.colorTheme])
+  }, [prefs.theme, prefs.colorTheme, prefs.iconColor, prefs.font])
   const sync = error
     ? 'Synchronization failed'
     : !online

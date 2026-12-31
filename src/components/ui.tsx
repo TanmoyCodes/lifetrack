@@ -1,14 +1,21 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { X, ChevronLeft, ChevronRight, ChevronDown } from 'lucide-react'
-import { activities, type Activity, type Goal, type Days } from '../model'
+import { activityInfo, type Activity, type Goal, type Days } from '../model'
 import { useLife } from '../store'
 import { progress, type Range } from '../services/stats'
 export function Icon({ id }: { id: Activity }) {
-  const [, color, Glyph] = activities[id]
+  const items = useLife((s) => s.items)
+  const [, color, Glyph] = activityInfo(id, items)
+  const iconColor = useLife((s) => s.prefs.iconColor || 'Activity colors')
+  const themed = iconColor !== 'Activity colors'
   return (
     <span
-      className="glyph"
-      style={{ color, backgroundColor: 'color-mix(in srgb,' + color + ' 12%,var(--paper))' }}
+      className={'glyph' + (themed ? ' themedGlyph' : '')}
+      style={
+        themed
+          ? undefined
+          : { color, backgroundColor: 'color-mix(in srgb,' + color + ' 12%,var(--paper))' }
+      }
     >
       <Glyph size={19} />
     </span>
@@ -149,20 +156,24 @@ export function Select({
   )
 }
 export function GoalLine({ g, days, r }: { g: Goal; days: Days; r: Range }) {
-  const today = useLife((s) => s.now.date)
+  const today = useLife((s) => s.now.date),
+    items = useLife((s) => s.items)
   const x = progress(g, days, r, today)
   return (
     <div className="goal">
       <div className="between">
         <span className="row">
           <Icon id={g.activity} />
-          <b>{g.subject || activities[g.activity][0]}</b>
+          <b>{g.subject || activityInfo(g.activity, items)[0]}</b>
         </span>
         <b>
           {x.actual} / {g.target}h
         </b>
       </div>
-      <Bar percent={x.pct} color={x.delta < 0 && g.limit ? '#db5151' : activities[g.activity][1]} />
+      <Bar
+        percent={x.pct}
+        color={x.delta < 0 && g.limit ? '#db5151' : activityInfo(g.activity, items)[1]}
+      />
       <small className="between">
         <span>
           {x.state} · {x.pct}% {g.limit ? 'used' : ''}

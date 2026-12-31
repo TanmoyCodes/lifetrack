@@ -8,10 +8,14 @@ import {
   zones,
   reminders,
   uid,
+  activityInfo,
+  customActivityId,
   colorThemes,
+  iconColors,
+  fontOptions,
   type Settings as Preferences,
 } from '../model'
-import { Select } from '../components/ui'
+import { Icon, Select } from '../components/ui'
 import { Templates } from '../components/Editor'
 import Auth from '../components/Auth'
 import Backup from '../components/Backup'
@@ -108,6 +112,18 @@ export default function Settings() {
                 ))}
               </div>
             </fieldset>
+            <Select
+              title="Icon color"
+              options={iconColors}
+              value={p.iconColor || 'Activity colors'}
+              onChange={(v) => settings({ iconColor: v as Preferences['iconColor'] })}
+            />
+            <Select
+              title="Font"
+              options={fontOptions}
+              value={p.font || 'Inter'}
+              onChange={(v) => settings({ font: v as Preferences['font'] })}
+            />
             <div className="two">
               <Select
                 title="Clock"
@@ -149,7 +165,7 @@ export default function Settings() {
           </section>
           <section className="card pad stack">
             <h2>Study subjects</h2>
-            <p>DSA · AI · Java · Springboard</p>
+            <p>Add the subjects you personally study. They will be available when logging study time.</p>
             {Object.entries(items).map(
               ([k, v]) =>
                 v.kind === 'subject' && (
@@ -186,6 +202,22 @@ export default function Settings() {
                 <Plus /> Add
               </button>
             </form>
+          </section>
+          <section className="card pad stack">
+            <h2>Custom activities</h2>
+            <p>Add an activity title and choose its icon from the activity picker while logging time.</p>
+            {Object.entries(items).map(
+              ([key, value]) =>
+                value.kind === 'activity' && (
+                  <div key={key} className="row">
+                    <Icon id={customActivityId(key)} />
+                    <span>{activityInfo(customActivityId(key), items)[0]}</span>
+                  </div>
+                ),
+            )}
+            {!Object.values(items).some((value) => value.kind === 'activity') && (
+              <small>No custom activities added yet.</small>
+            )}
             <button className="secondary" onClick={() => open('templates')}>
               Daily routine templates
             </button>

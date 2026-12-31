@@ -16,7 +16,7 @@ import {
   Moon,
   CheckCircle2,
 } from 'lucide-react'
-import { type Activity, activities, hours, goals, dateSchema } from '../model'
+import { type Activity, activityInfo, hours, goals, dateSchema } from '../model'
 import { useLife, useRange, logDay, notify } from '../store'
 import { shift, label, time, count, assign } from '../services/stats'
 import { Icon, Ring, DateInput, Arrows, GoalLine, Skeleton } from '../components/ui'
@@ -186,7 +186,7 @@ export default function Today() {
                         <Icon id={e.activity} />
                         <span className="grow text-left">
                           <b>
-                            {activities[e.activity][0]}
+                            {activityInfo(e.activity, items)[0]}
                             {e.subject ? ' · ' + e.subject : ''}
                           </b>
                           {e.note && (

@@ -1,7 +1,16 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Plus, Pencil, Trash2, Target, Trophy } from 'lucide-react'
-import { activities, custom, cycles, goals, type Goal, goalSchema, ids, uid } from '../model'
+import {
+  activityIds,
+  activityInfo,
+  custom,
+  cycles,
+  goals,
+  type Goal,
+  goalSchema,
+  uid,
+} from '../model'
 import { useLife, useRange, saveItem, notify } from '../store'
 import { bounds, history, label, progress } from '../services/stats'
 import { GoalLine, Modal, Ring, Select, Skeleton } from '../components/ui'
@@ -28,9 +37,9 @@ function Edit({ id, g, close }: { id: string; g: Goal; close: () => void }) {
               update({ activity: e.target.value as Goal['activity'], subject: null })
             }
           >
-            {ids.map((i) => (
+            {activityIds(items).map((i) => (
               <option key={i} value={i}>
-                {activities[i][0]}
+                {activityInfo(i, items)[0]}
               </option>
             ))}
           </select>

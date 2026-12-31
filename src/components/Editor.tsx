@@ -1,6 +1,18 @@
 import { useState } from 'react'
-import { Check, Trash2 } from 'lucide-react'
-import { activities, ids, type Activity, hours, custom, clean, uid, type Entries } from '../model'
+import { Check, Trash2, Plus } from 'lucide-react'
+import {
+  activityIds,
+  activityInfo,
+  customActivityId,
+  ids,
+  type Activity,
+  type BuiltinActivity,
+  hours,
+  custom,
+  clean,
+  uid,
+  type Entries,
+} from '../model'
 import { assign, time, label } from '../services/stats'
 import { useLife, itemOp, logDay, notify, saveItem } from '../store'
 import { Icon, Modal } from './ui'
@@ -24,13 +36,36 @@ export function Editor({
   const [subject, setSubject] = useState(entry?.subject || ''),
     [other, setOther] = useState(''),
     [note, setNote] = useState(entry?.note || ''),
-    [busy, setBusy] = useState(false)
+    [busy, setBusy] = useState(false),
+    [addingActivity, showActivityForm] = useState(false),
+    [activityName, setActivityName] = useState(''),
+    [activityIcon, setActivityIcon] = useState<BuiltinActivity>('work')
   const list = custom(items)
   const names =
     subject && subject !== 'Others' && !list.includes(subject) ? [...list, subject] : list
   const sub = subject === 'Others' ? clean(other) : subject
   const valid = id && (id !== 'study' || (sub && sub.toLowerCase() !== 'others'))
   const existing = hours.slice(start, end).filter((x) => entries[x]).length
+  const allActivities = activityIds(items)
+  const orderedActivities = [
+    'study',
+    'work',
+    'sleep',
+    'fitness',
+    ...allActivities.filter((x) => !['study', 'work', 'sleep', 'fitness'].includes(x)),
+  ] as Activity[]
+  async function addActivity() {
+    const name = clean(activityName)
+    if (!name) return
+    if (allActivities.some((x) => activityInfo(x, items)[0].toLowerCase() === name.toLowerCase()))
+      return notify('Activity already exists.')
+    const key = uid()
+    if (await saveItem(key, { kind: 'activity', name, icon: activityIcon }, 'Activity added')) {
+      choose(customActivityId(key))
+      setActivityName('')
+      showActivityForm(false)
+    }
+  }
   async function save(remove = false) {
     if (busy || (!remove && !valid)) return
     if (
@@ -132,21 +167,56 @@ export function Editor({
           </>
         )}
         <div className="activityGrid">
-          {(
-            [
-              'study',
-              'work',
-              'sleep',
-              'fitness',
-              ...ids.filter((x) => !['study', 'work', 'sleep', 'fitness'].includes(x)),
-            ] as Activity[]
-          ).map((a) => (
+          {orderedActivities.map((a) => (
             <button type="button" key={a} aria-pressed={id === a} onClick={() => choose(a)}>
               <Icon id={a} />
-              {activities[a][0]}
+              {activityInfo(a, items)[0]}
             </button>
           ))}
         </div>
+        <button
+          type="button"
+          className="secondary"
+          onClick={() => showActivityForm(!addingActivity)}
+        >
+          <Plus /> Add custom activity
+        </button>
+        {addingActivity && (
+          <div className="card pad stack">
+            <label>
+              Activity title
+              <input
+                required
+                maxLength={60}
+                value={activityName}
+                onChange={(e) => setActivityName(e.target.value)}
+                placeholder="e.g. Gardening"
+              />
+            </label>
+            <label>
+              Icon
+              <select
+                aria-label="Custom activity icon"
+                value={activityIcon}
+                onChange={(e) => setActivityIcon(e.target.value as BuiltinActivity)}
+              >
+                {ids.map((x) => (
+                  <option value={x} key={x}>
+                    {activityInfo(x, items)[0]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button
+              type="button"
+              className="primary"
+              disabled={!clean(activityName)}
+              onClick={() => void addActivity()}
+            >
+              Save activity
+            </button>
+          </div>
+        )}
         <label>
           Note (optional)
           <input

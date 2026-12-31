@@ -5,9 +5,9 @@ The source was exercised with Node 24, Chromium, Java 21 and the Firebase Emulat
 | Check | Coverage |
 | --- | --- |
 | TypeScript and Vite production build | Generated the Pages subpath assets, standalone manifest and Workbox precache |
-| Vitest, 15 tests | Entries, subject validation, field-patch order, date boundaries, weeks, leap years, elapsed time, progress, streaks, preferences, JSON and CSV |
-| Firestore emulator, 6 tests | Full study and non-study days, templates, preferences, field edits, owner access, denied anonymous and other-user access, invalid entries and deletion lock |
-| Playwright, 4 local scenarios | Add, bulk, edit, delete, undo, study, calendar, statistics, templates, copying, goals, layout, dark mode, color palettes, export, restore, offline restart, empty charts and subpath routing |
+| Vitest, 16 tests | Entries, custom activities and subjects, field-patch order, date boundaries, weeks, leap years, elapsed time, progress, streaks, preferences, JSON and CSV |
+| Firestore emulator, 6 tests | Full study and non-study days, custom activities, templates, preferences, field edits, owner access, denied anonymous and other-user access, invalid entries and deletion lock |
+| Playwright, 5 local scenarios | Add, bulk, edit, delete, undo, custom activities and subjects, study, calendar, statistics, templates, copying, goals, layout, dark mode, two-tone palettes, icon colors, fonts, export, restore, offline restart, empty charts and subpath routing |
 | Playwright, 1 signed-in scenario | Register, sign in on another client, write on separate devices, reopen while offline, reconnect, verify both hours on both clients and sign out |
 | Standalone HTML smoke check | Open the local file in Chromium, save a slot, reload, verify the saved value and render Analytics |
 

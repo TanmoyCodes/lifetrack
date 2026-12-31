@@ -47,6 +47,7 @@ test('bulk, edit, study validation, subject reuse, delete, undo, navigation and 
   await expect(p.getByRole('link', { name: /SQL/ })).toBeVisible()
   await nav(p, 'Analytics')
   await expect(p.getByText(/7 of 168/)).toBeVisible()
+  expect(await p.locator('.recharts-line').count()).toBeGreaterThan(0)
   await p.getByRole('combobox', { name: 'Period', exact: true }).selectOption('Yearly')
   await expect(p.locator('.heat button')).toHaveCount(
     new Date(new Date().getFullYear(), 1, 29).getMonth() === 1 ? 366 : 365,
@@ -64,14 +65,38 @@ test('export, clear, import, dark mode and mobile layout', async ({ page: p }) =
   await nav(p, 'Settings')
   await button(p, 'Ocean').click()
   await expect(p.locator('html')).toHaveAttribute('data-palette', 'Ocean')
+  const oceanHover = await p
+    .locator('html')
+    .evaluate((el) => getComputedStyle(el).getPropertyValue('--hover'))
+  await button(p, 'Forest').click()
+  await expect(p.locator('html')).toHaveAttribute('data-palette', 'Forest')
+  const forestHover = await p
+    .locator('html')
+    .evaluate((el) => getComputedStyle(el).getPropertyValue('--hover'))
+  expect(forestHover).not.toBe(oceanHover)
+  await button(p, 'Ocean').click()
+  await expect(p.locator('html')).toHaveAttribute('data-palette', 'Ocean')
+  await expect(p.getByRole('combobox', { name: 'Icon color' })).toBeVisible()
+  await p.getByRole('combobox', { name: 'Icon color' }).selectOption('Theme color')
+  await expect(p.locator('html')).toHaveAttribute('data-icon-color', 'Theme color')
+  await p.getByRole('combobox', { name: 'Font' }).selectOption('System')
+  await expect(p.locator('html')).toHaveAttribute('data-font', 'System')
+  expect(
+    await p.locator('.secondary').first().evaluate((el) => getComputedStyle(el).color),
+  ).toBe('rgb(34, 184, 207)')
   await p.reload()
   await nav(p, 'Settings')
   await expect(p.getByRole('button', { name: 'Ocean', exact: true })).toHaveAttribute(
     'aria-pressed',
     'true',
   )
+  await expect(p.getByRole('combobox', { name: 'Icon color' })).toHaveValue('Theme color')
+  await expect(p.getByRole('combobox', { name: 'Font' })).toHaveValue('System')
   await p.getByRole('combobox', { name: 'Appearance' }).selectOption('Dark')
   await expect(p.locator('html')).toHaveClass('dark')
+  expect(
+    await p.locator('html').evaluate((el) => getComputedStyle(el).getPropertyValue('--bg').trim()),
+  ).toBe('#0e1729')
   await button(p, 'Export or restore').click()
   const download = p.waitForEvent('download')
   await button(p, 'JSON').click()
@@ -87,6 +112,14 @@ test('export, clear, import, dark mode and mobile layout', async ({ page: p }) =
   await button(p, 'Restore backup').click()
   await nav(p, 'Today')
   await expect(slots(p).nth(5)).toContainText('Sleep')
+  const quickLogTop = await p
+    .locator('.dashboard aside > section')
+    .first()
+    .evaluate((el) => el.getBoundingClientRect().top)
+  const timelineTop = await p
+    .locator('.dashboard > .timeline')
+    .evaluate((el) => el.getBoundingClientRect().top)
+  expect(quickLogTop).toBeLessThan(timelineTop)
   for (const width of [360, 390, 768, 1024, 1440]) {
     await p.setViewportSize({ width, height: 844 })
     expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
@@ -195,4 +228,23 @@ test('templates, prior day copy, all 24 slots and goal editing', async ({ page: 
   await p.getByLabel('Target hours').fill('8')
   await button(p, 'Save goal').click()
   await expect(p.getByText('7h left')).toBeVisible()
+})
+test('users can add personal study subjects and activities with icons', async ({ page: p }) => {
+  await slots(p).first().click()
+  await button(p, 'Add custom activity').click()
+  await p.getByLabel('Activity title').fill('Gardening')
+  await p.getByLabel('Custom activity icon').selectOption('family')
+  await button(p, 'Save activity').click()
+  await button(p, 'Save 1h').click()
+  await expect(slots(p).first()).toContainText('Gardening')
+  await slots(p).nth(1).click()
+  await p.locator('dialog').getByRole('button', { name: 'Study', exact: true }).click()
+  await p.getByLabel('Study subject').selectOption('Others')
+  await p.getByLabel('New subject').fill('Astronomy')
+  await button(p, 'Save 1h').click()
+  await expect(slots(p).nth(1)).toContainText('Astronomy')
+  await nav(p, 'Settings')
+  await expect(p.getByRole('heading', { name: 'Custom activities' })).toBeVisible()
+  await expect(p.getByText('Gardening', { exact: true })).toBeVisible()
+  await expect(p.getByText('Astronomy', { exact: true })).toBeVisible()
 })
