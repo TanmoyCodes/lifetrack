@@ -70,6 +70,17 @@ test('24 non-study entries, full template and settings are accepted', async () =
     Object.keys(full).map((h) => [h, { activity: 'work', note: 'Office' }]),
   )
   await assertSucceeds(setDoc(ref, { ...record, entries: all }))
+  const legacy = Object.fromEntries(
+    Object.keys(full).map((h) => [h, { activity: 'work', subject: null, note: 'Office' }]),
+  )
+  await assertSucceeds(setDoc(ref, { ...record, entries: legacy }))
+  await assertSucceeds(
+    setDoc(
+      ref,
+      { ...record, entries: { '00': { activity: 'sleep', note: 'Rest' } } },
+      { mergeFields: ['entries.00'] },
+    ),
+  )
   await assertSucceeds(
     setDoc(doc(alice, 'users/alice/items/22222222-2222-2222-2222-222222222222'), {
       kind: 'template',
@@ -125,7 +136,9 @@ test('24 non-study entries, full template and settings are accepted', async () =
   await assertFails(
     setDoc(doc(alice, 'users/alice/items/settings'), { ...settings, iconColor: 'Unknown' }),
   )
-  await assertFails(setDoc(doc(alice, 'users/alice/items/settings'), { ...settings, font: 'Comic' }))
+  await assertFails(
+    setDoc(doc(alice, 'users/alice/items/settings'), { ...settings, font: 'Comic' }),
+  )
   await assertFails(setDoc(ref, { ...record, entries: { '01': { ...entry, extra: 'bad' } } }))
 })
 test('recent reauthentication locks writes during deletion, reads and deletes still work', async () => {
