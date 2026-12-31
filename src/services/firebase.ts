@@ -27,6 +27,7 @@ import {
   documentId,
   writeBatch,
   getDocsFromServer,
+  getDocFromServer,
   limit,
   connectFirestoreEmulator,
 } from 'firebase/firestore'
@@ -56,7 +57,7 @@ export const login = (email: string, password: string, signup: boolean) =>
 export const google = () => signInWithPopup(auth, new GoogleAuthProvider())
 export const reset = (email: string) => sendPasswordResetEmail(auth, email)
 export const logout = () => signOut(auth)
-// Firestore omits the inapplicable subject key so all 24 slots fit the rule evaluation budget.
+// Firestore omits inapplicable subjects; day and template entries sync one hour per write.
 function encode(e: Entry) {
   return e.subject ? e : { activity: e.activity, note: e.note }
 }
@@ -110,23 +111,50 @@ export function cloud(id: string): Remote {
       const ref = doc(col(op.kind), op.id)
       if (op.kind === 'items') {
         if (!op.value) return deleteDoc(ref)
-        if (op.value.kind === 'template')
-          return setDoc(ref, {
-            ...op.value,
-            entries: Object.fromEntries(
-              Object.entries(op.value.entries).map(([h, v]) => [h, encode(v)]),
-            ),
-          })
+        if (op.value.kind === 'template') {
+          const current = await getDocFromServer(ref)
+          const previous =
+            current.exists() && current.data().kind === 'template'
+              ? ((current.data().entries as Record<string, unknown> | undefined) ?? {})
+              : {}
+          const next = Object.fromEntries(
+            Object.entries(op.value.entries).map(([h, e]) => [h, encode(e)]),
+          )
+          if (!current.exists() || current.data().kind !== 'template')
+            await setDoc(ref, { kind: 'template', name: op.value.name, entries: {} })
+          else
+            await setDoc(
+              ref,
+              { kind: 'template', name: op.value.name },
+              { mergeFields: ['kind', 'name'] },
+            )
+          for (const h of new Set([...Object.keys(previous), ...Object.keys(next)])) {
+            if (JSON.stringify(previous[h]) === JSON.stringify(next[h])) continue
+            await setDoc(
+              ref,
+              { entries: { [h]: next[h] ?? deleteField() } },
+              { mergeFields: ['entries.' + h] },
+            )
+          }
+          return
+        }
         return setDoc(ref, op.value)
       }
-      const entries = Object.fromEntries(
-        Object.entries(op.changes).map(([h, v]) => [h, v ? encode(v) : deleteField()]),
-      )
-      return setDoc(
-        ref,
-        { date: op.id, timezone: op.timezone, entries },
-        { mergeFields: ['date', 'timezone', ...Object.keys(entries).map((h) => 'entries.' + h)] },
-      )
+      const changes = Object.entries(op.changes)
+      if (changes.every(([, value]) => value === null) && !(await getDocFromServer(ref)).exists())
+        return
+      changes.sort(([, a], [, b]) => Number(b !== null) - Number(a !== null))
+      for (const [h, value] of changes) {
+        await setDoc(
+          ref,
+          {
+            date: op.id,
+            timezone: op.timezone,
+            entries: { [h]: value ? encode(value) : deleteField() },
+          },
+          { mergeFields: ['date', 'timezone', 'entries.' + h] },
+        )
+      }
     },
   }
 }

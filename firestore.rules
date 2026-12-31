@@ -4,40 +4,70 @@ service cloud.firestore {
   function text(s) { return s is string && s.size() > 0 && s.size() <= 60 && s.matches('^[^ ].*'); }
   function date(s) { return s is string && s.matches('^[1-9][0-9]{3}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$'); }
   function timezone(s) { return s is string && s.size() <= 80 && s.matches('^[a-zA-Z_0-9+/-]+$'); }
-  function activity(s) { return s in ['sleep','care','commute','plan','work','extra','fitness','family','friends','digital','leisure','cooking','dining','learning','misc','travel','study'] || (s is string && s.matches('^custom-[a-f0-9-]{36}$')); }
+  function activity(s) { return s is string && s.matches('^(sleep|care|commute|plan|work|extra|fitness|family|friends|digital|leisure|cooking|dining|learning|misc|travel|study|custom-[a-f0-9-]{36})$'); }
   function slot(e) {
-   return e.note.matches('(?s)^.{0,500}$') && activity(e.activity) &&
-    (e.activity == 'study' ? e.size()==3 && e.subject.matches('^[^ ].{0,59}$') :
-    ((e.size()==2 || (e.size()==3 && e.get('subject','not-null') == null))
-     && e.activity.matches('^(sleep|care|commute|plan|work|extra|fitness|family|friends|digital|leisure|cooking|dining|learning|misc|travel|custom-[a-f0-9-]{36})$')));
+   return e == null || (e is map && e.activity is string
+    && e.note is string && e.note.size() <= 500
+    && (e.activity == 'study'
+     ? e.size()==3 && e.subject is string && e.subject.size()>0 && e.subject.size()<=60
+     : activity(e.activity) && (e.size()==2 || (e.size()==3 && e.subject == null))));
   }
   function entries(m) {
-   let blank = {'activity':'study','subject':'x','note':''};
    return m is map && m.keys().hasOnly(['00','01','02','03','04','05','06','07','08','09','10','11','12','13','14','15','16','17','18','19','20','21','22','23'])
-    && slot(m.get('00',blank))
-    && slot(m.get('01',blank))
-    && slot(m.get('02',blank))
-    && slot(m.get('03',blank))
-    && slot(m.get('04',blank))
-    && slot(m.get('05',blank))
-    && slot(m.get('06',blank))
-    && slot(m.get('07',blank))
-    && slot(m.get('08',blank))
-    && slot(m.get('09',blank))
-    && slot(m.get('10',blank))
-    && slot(m.get('11',blank))
-    && slot(m.get('12',blank))
-    && slot(m.get('13',blank))
-    && slot(m.get('14',blank))
-    && slot(m.get('15',blank))
-    && slot(m.get('16',blank))
-    && slot(m.get('17',blank))
-    && slot(m.get('18',blank))
-    && slot(m.get('19',blank))
-    && slot(m.get('20',blank))
-    && slot(m.get('21',blank))
-    && slot(m.get('22',blank))
-    && slot(m.get('23',blank));
+    && m.size()<=1
+    && (!m.keys().hasAny(['00']) || slot(m.get('00', null)))
+    && (!m.keys().hasAny(['01']) || slot(m.get('01', null)))
+    && (!m.keys().hasAny(['02']) || slot(m.get('02', null)))
+    && (!m.keys().hasAny(['03']) || slot(m.get('03', null)))
+    && (!m.keys().hasAny(['04']) || slot(m.get('04', null)))
+    && (!m.keys().hasAny(['05']) || slot(m.get('05', null)))
+    && (!m.keys().hasAny(['06']) || slot(m.get('06', null)))
+    && (!m.keys().hasAny(['07']) || slot(m.get('07', null)))
+    && (!m.keys().hasAny(['08']) || slot(m.get('08', null)))
+    && (!m.keys().hasAny(['09']) || slot(m.get('09', null)))
+    && (!m.keys().hasAny(['10']) || slot(m.get('10', null)))
+    && (!m.keys().hasAny(['11']) || slot(m.get('11', null)))
+    && (!m.keys().hasAny(['12']) || slot(m.get('12', null)))
+    && (!m.keys().hasAny(['13']) || slot(m.get('13', null)))
+    && (!m.keys().hasAny(['14']) || slot(m.get('14', null)))
+    && (!m.keys().hasAny(['15']) || slot(m.get('15', null)))
+    && (!m.keys().hasAny(['16']) || slot(m.get('16', null)))
+    && (!m.keys().hasAny(['17']) || slot(m.get('17', null)))
+    && (!m.keys().hasAny(['18']) || slot(m.get('18', null)))
+    && (!m.keys().hasAny(['19']) || slot(m.get('19', null)))
+    && (!m.keys().hasAny(['20']) || slot(m.get('20', null)))
+    && (!m.keys().hasAny(['21']) || slot(m.get('21', null)))
+    && (!m.keys().hasAny(['22']) || slot(m.get('22', null)))
+    && (!m.keys().hasAny(['23']) || slot(m.get('23', null)));
+  }
+  function entriesUpdate(m, old) {
+   let changed = m.diff(old).affectedKeys();
+   return m is map && m.keys().hasOnly(['00','01','02','03','04','05','06','07','08','09','10','11','12','13','14','15','16','17','18','19','20','21','22','23'])
+    && changed.size()<=1
+    && (!changed.hasAny(['00']) || slot(m.get('00', null)))
+    && (!changed.hasAny(['01']) || slot(m.get('01', null)))
+    && (!changed.hasAny(['02']) || slot(m.get('02', null)))
+    && (!changed.hasAny(['03']) || slot(m.get('03', null)))
+    && (!changed.hasAny(['04']) || slot(m.get('04', null)))
+    && (!changed.hasAny(['05']) || slot(m.get('05', null)))
+    && (!changed.hasAny(['06']) || slot(m.get('06', null)))
+    && (!changed.hasAny(['07']) || slot(m.get('07', null)))
+    && (!changed.hasAny(['08']) || slot(m.get('08', null)))
+    && (!changed.hasAny(['09']) || slot(m.get('09', null)))
+    && (!changed.hasAny(['10']) || slot(m.get('10', null)))
+    && (!changed.hasAny(['11']) || slot(m.get('11', null)))
+    && (!changed.hasAny(['12']) || slot(m.get('12', null)))
+    && (!changed.hasAny(['13']) || slot(m.get('13', null)))
+    && (!changed.hasAny(['14']) || slot(m.get('14', null)))
+    && (!changed.hasAny(['15']) || slot(m.get('15', null)))
+    && (!changed.hasAny(['16']) || slot(m.get('16', null)))
+    && (!changed.hasAny(['17']) || slot(m.get('17', null)))
+    && (!changed.hasAny(['18']) || slot(m.get('18', null)))
+    && (!changed.hasAny(['19']) || slot(m.get('19', null)))
+    && (!changed.hasAny(['20']) || slot(m.get('20', null)))
+    && (!changed.hasAny(['21']) || slot(m.get('21', null)))
+    && (!changed.hasAny(['22']) || slot(m.get('22', null)))
+    && (!changed.hasAny(['23']) || slot(m.get('23', null)));
   }
   function settings(d) {
    return d.keys().hasOnly(['kind','name','theme','colorTheme','iconColor','font','timezone','week','clock','period','alerts','time','timelineFilter','showGoals'])
@@ -66,6 +96,11 @@ service cloud.firestore {
     || (d.kind=='template' && d.keys().hasOnly(['kind','name','entries']) && text(d.name) && entries(d.entries))
     || (d.kind=='goal' && goal(d))));
   }
+  function itemUpdate(d,old,k) {
+   return d.kind=='template'
+    ? k.matches('^[a-f0-9-]{36}$') && d.keys().hasOnly(['kind','name','entries']) && text(d.name) && entriesUpdate(d.entries,old.get('entries',{}))
+    : item(d,k);
+  }
   match /users/{uid} {
    function owner(){ return request.auth != null && request.auth.uid==uid; }
    function writable(){
@@ -77,14 +112,19 @@ service cloud.firestore {
     && request.resource.data=={'deleting':true};
    match /items/{id} {
     allow read,delete: if owner();
-    allow create,update: if writable() && item(request.resource.data,id);
+    allow create: if writable() && item(request.resource.data,id);
+    allow update: if writable() && itemUpdate(request.resource.data,resource.data,id);
    }
    match /days/{id} {
     allow read,delete: if owner();
-    allow create,update: if writable() && date(id)
+    allow create: if writable() && date(id)
      && request.resource.data.keys().hasOnly(['date','timezone','entries'])
      && request.resource.data.date==id && timezone(request.resource.data.timezone)
      && entries(request.resource.data.entries);
+    allow update: if writable() && date(id)
+     && request.resource.data.keys().hasOnly(['date','timezone','entries'])
+     && request.resource.data.date==id && timezone(request.resource.data.timezone)
+     && entriesUpdate(request.resource.data.entries,resource.data.get('entries',{}));
    }
   }
  }

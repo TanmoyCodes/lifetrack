@@ -19,7 +19,7 @@ firebase projects:list
 firebase deploy --only firestore:rules,firestore:indexes --project YOUR_PROJECT_ID
 ```
 
-Alternatively copy the entire firestore.rules to Firestore Database → Rules → Publish. No custom composite indexes are required. GitHub Actions publishes the web client only. Repeat rule deployment for schema changes. The repository needs no Firebase administrative credentials.
+Alternatively copy the entire firestore.rules to Firestore Database → Rules → Publish. Rules validate one changed hour per write to stay within Firestore's rule-evaluation limit; the app splits full-day and template syncs into individual hour writes. Publish the client update first, then deploy the rules; a cached older client may still attempt bulk writes that the stricter rules reject. No custom composite indexes are required. GitHub Actions publishes the web client only. Repeat rule deployment for schema changes. The repository needs no Firebase administrative credentials.
 
 ## 3. Connect a local build
 

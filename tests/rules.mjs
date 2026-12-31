@@ -21,8 +21,20 @@ const full = Object.fromEntries(
   Array.from({ length: 24 }, (_, i) => [String(i).padStart(2, '0'), entry]),
 )
 const record = { date: day, timezone: 'Asia/Kolkata', entries: full }
+async function saveDay(target, value) {
+  if (!(await getDoc(target)).exists())
+    await setDoc(target, { date: value.date, timezone: value.timezone, entries: {} })
+  for (const [hour, entry] of Object.entries(value.entries))
+    await setDoc(target, { entries: { [hour]: entry } }, { mergeFields: ['entries.' + hour] })
+}
+async function saveTemplate(target, value) {
+  if (!(await getDoc(target)).exists())
+    await setDoc(target, { kind: 'template', name: value.name, entries: {} })
+  for (const [hour, entry] of Object.entries(value.entries))
+    await setDoc(target, { entries: { [hour]: entry } }, { mergeFields: ['entries.' + hour] })
+}
 test('owner may save all 24 hours and apply field updates', async () => {
-  await assertSucceeds(setDoc(ref, record))
+  await assertSucceeds(saveDay(ref, record))
   await assertSucceeds(
     setDoc(ref, { ...record, entries: { '01': deleteField() } }, { mergeFields: ['entries.01'] }),
   )
@@ -40,7 +52,7 @@ test('owner may write below a non-deletion parent document', async () => {
   await env.withSecurityRulesDisabled(async (context) => {
     const root = doc(context.firestore(), 'users/alice')
     await setDoc(root, { profile: 'legacy' })
-    await assertSucceeds(setDoc(ref, record))
+    await assertSucceeds(saveDay(ref, record))
     await deleteDoc(root)
   })
 })
@@ -58,7 +70,14 @@ test('reject extra fields, wrong dates, hours, ids and absent subjects', async (
 })
 test('item schemas and template validation', async () => {
   const target = doc(alice, 'users/alice/items/11111111-1111-1111-1111-111111111111')
-  await assertSucceeds(setDoc(target, { kind: 'template', name: 'Routine', entries: full }))
+  await assertSucceeds(saveTemplate(target, { kind: 'template', name: 'Routine', entries: full }))
+  await assertFails(
+    setDoc(doc(alice, 'users/alice/items/55555555-5555-5555-5555-555555555555'), {
+      kind: 'template',
+      name: 'Invalid',
+      entries: { '00': { ...entry, extra: true } },
+    }),
+  )
   const goal = {
     kind: 'goal',
     subject: null,
@@ -77,20 +96,19 @@ test('24 non-study entries, full template and settings are accepted', async () =
   const all = Object.fromEntries(
     Object.keys(full).map((h) => [h, { activity: 'work', note: 'Office' }]),
   )
-  await assertSucceeds(setDoc(ref, { ...record, entries: all }))
+  await assertSucceeds(saveDay(ref, { ...record, entries: all }))
   const legacy = Object.fromEntries(
     Object.keys(full).map((h) => [h, { activity: 'work', subject: null, note: 'Office' }]),
   )
-  await assertSucceeds(setDoc(ref, { ...record, entries: legacy }))
+  await assertSucceeds(saveDay(ref, { ...record, entries: legacy }))
   await assertSucceeds(
-    setDoc(
-      ref,
-      { ...record, entries: { '00': { activity: 'sleep', note: 'Rest' } } },
-      { mergeFields: ['entries.00'] },
-    ),
+    saveDay(ref, {
+      ...record,
+      entries: { '00': { activity: 'sleep', note: 'Rest' } },
+    }),
   )
   await assertSucceeds(
-    setDoc(doc(alice, 'users/alice/items/22222222-2222-2222-2222-222222222222'), {
+    saveTemplate(doc(alice, 'users/alice/items/22222222-2222-2222-2222-222222222222'), {
       kind: 'template',
       name: 'All hours',
       entries: all,
@@ -112,7 +130,7 @@ test('24 non-study entries, full template and settings are accepted', async () =
     }),
   )
   await assertSucceeds(
-    setDoc(ref, {
+    saveDay(ref, {
       ...record,
       entries: {
         ...full,
@@ -153,7 +171,7 @@ test('recent reauthentication locks writes during deletion, reads and deletes st
   const id = 'deleter'
   const ctx = env.authenticatedContext(id, { auth_time: Math.floor(Date.now() / 1000) }).firestore()
   const target = doc(ctx, 'users/' + id + '/days/' + day)
-  await assertSucceeds(setDoc(target, record))
+  await assertSucceeds(saveDay(target, record))
   await assertSucceeds(setDoc(doc(ctx, 'users/' + id), { deleting: true }))
   await assertFails(setDoc(target, record))
   await assertSucceeds(deleteDoc(target))
