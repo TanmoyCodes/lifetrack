@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.env*
+!.env.example
+*.log
+.firebase/
+.firebaserc
+*serviceAccount*
+*adminsdk*
+test-results/
+playwright-report/
+dist-emu/
+!.env.emulator
+portable/

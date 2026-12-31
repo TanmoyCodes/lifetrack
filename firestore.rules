@@ -1,0 +1,82 @@
+rules_version = '2';
+service cloud.firestore {
+ match /databases/{database}/documents {
+  function text(s) { return s is string && s.size() > 0 && s.size() <= 60 && s.matches('^[^ ].*'); }
+  function date(s) { return s is string && s.matches('^[1-9][0-9]{3}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$'); }
+  function timezone(s) { return s is string && s.size() <= 80 && s.matches('^[a-zA-Z_0-9+/-]+$'); }
+  function activity(s) { return s in ['sleep','care','commute','plan','work','extra','fitness','family','friends','digital','leisure','cooking','dining','learning','misc','travel','study']; }
+  function slot(e) {
+   return e.note.matches('(?s)^.{0,500}$') &&
+    (e.activity == 'study' ? e.size()==3 && e.subject.matches('^[^ ].{0,59}$') :
+     (e.size()==2 && e.activity.matches('^(sleep|care|commute|plan|work|extra|fitness|family|friends|digital|leisure|cooking|dining|learning|misc|travel)$')));
+  }
+  function entries(m) {
+   let blank = {'activity':'study','subject':'x','note':''};
+   return m is map && m.keys().hasOnly(['00','01','02','03','04','05','06','07','08','09','10','11','12','13','14','15','16','17','18','19','20','21','22','23'])
+    && slot(m.get('00',blank))
+    && slot(m.get('01',blank))
+    && slot(m.get('02',blank))
+    && slot(m.get('03',blank))
+    && slot(m.get('04',blank))
+    && slot(m.get('05',blank))
+    && slot(m.get('06',blank))
+    && slot(m.get('07',blank))
+    && slot(m.get('08',blank))
+    && slot(m.get('09',blank))
+    && slot(m.get('10',blank))
+    && slot(m.get('11',blank))
+    && slot(m.get('12',blank))
+    && slot(m.get('13',blank))
+    && slot(m.get('14',blank))
+    && slot(m.get('15',blank))
+    && slot(m.get('16',blank))
+    && slot(m.get('17',blank))
+    && slot(m.get('18',blank))
+    && slot(m.get('19',blank))
+    && slot(m.get('20',blank))
+    && slot(m.get('21',blank))
+    && slot(m.get('22',blank))
+    && slot(m.get('23',blank));
+  }
+  function settings(d) {
+   return d.keys().hasOnly(['kind','name','theme','colorTheme','timezone','week','clock','period','alerts','time','showGoals'])
+    && (!d.keys().hasAny(['colorTheme']) || d.colorTheme in ['Forest','Ocean','Violet','Rose','Amber'])
+    && d.kind == 'settings' && text(d.name) && timezone(d.timezone)
+    && d.theme in ['Light','Dark','System'] && d.week in [0,1] && d.clock in ['12','24']
+    && d.period in ['Daily','Weekly','Monthly','Quarterly','Yearly','All time','Custom']
+    && d.alerts is list && d.alerts.size()<=5 && d.alerts.hasOnly(['Missing hours','Evening review','Study goal','Weekly review','Study streak'])
+    && d.time.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$') && d.showGoals is bool;
+  }
+  function goal(d) {
+   return d.keys().hasOnly(['kind','cycle','activity','subject','active','target','limit','start'])
+    && d.active is bool && d.limit is bool && date(d.start) && activity(d.activity)
+    && (d.subject == null || (d.activity=='study' && text(d.subject)))
+    && d.target is int && d.target>0 && d.target <= {'Daily':24,'Weekly':168,'Monthly':744,'Yearly':8784}[d.cycle];
+  }
+  function item(d,k) {
+   return k=='settings'?settings(d):(
+    k.matches('^[a-f0-9-]{36}$') &&
+    ((d.kind=='subject' && d.keys().hasOnly(['kind','name']) && text(d.name))
+    || (d.kind=='template' && d.keys().hasOnly(['kind','name','entries']) && text(d.name) && entries(d.entries))
+    || (d.kind=='goal' && goal(d))));
+  }
+  match /users/{uid} {
+   function owner(){ return request.auth != null && request.auth.uid==uid; }
+   function writable(){ return owner() && !exists(/databases/$(database)/documents/users/$(uid)); }
+   // A deletion lock prevents stale clients from recreating records while a user is erased.
+   allow create,update: if owner() && request.auth.token.auth_time * 1000 > request.time.toMillis() - 300000
+    && request.resource.data=={'deleting':true};
+   match /items/{id} {
+    allow read,delete: if owner();
+    allow create,update: if writable() && item(request.resource.data,id);
+   }
+   match /days/{id} {
+    allow read,delete: if owner();
+    allow create,update: if writable() && date(id)
+     && request.resource.data.keys().hasOnly(['date','timezone','entries'])
+     && request.resource.data.date==id && timezone(request.resource.data.timezone)
+     && entries(request.resource.data.entries);
+   }
+  }
+ }
+}

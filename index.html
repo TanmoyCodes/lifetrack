@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#116950" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="LifeTrack" />
+    <meta name="description" content="Every Hour Counts. Log your day, track study and review your time across the year." />
+    <link rel="icon" href="%BASE_URL%favicon.svg" />
+    <link rel="apple-touch-icon" href="%BASE_URL%icons/icon-180.png" />
+    <link rel="preload" href="/node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <title>LifeTrack — Every Hour Counts</title>
+    <style>
+      #launch { display:grid; place-content:center; justify-items:center; position:fixed; inset:0; background:#f5f8f6; color:#163e33; font:650 24px/1.4 system-ui,sans-serif; letter-spacing:-.04em }
+      #launch img { margin-bottom:12px }
+      #launch small { font:500 13px/1.5 system-ui,sans-serif; letter-spacing:0; color:inherit }
+      @media(prefers-color-scheme:dark){ #launch{ background:#101a19; color:#eaf5ef } }
+    </style>
+  </head>
+  <body>
+    <div id="root">
+      <div role="status" aria-label="Opening LifeTrack" id="launch">
+        <img src="%BASE_URL%favicon.svg" width="52" height="52" alt="" />
+        LifeTrack
+        <small>Every Hour Counts</small>
+        <noscript><small>Enable JavaScript to open your timeline.</small></noscript>
+      </div>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
