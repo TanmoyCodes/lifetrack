@@ -36,6 +36,14 @@ test('no reads, writes or deletion outside account', async () => {
     await assertFails(deleteDoc(target))
   }
 })
+test('owner may write below a non-deletion parent document', async () => {
+  await env.withSecurityRulesDisabled(async (context) => {
+    const root = doc(context.firestore(), 'users/alice')
+    await setDoc(root, { profile: 'legacy' })
+    await assertSucceeds(setDoc(ref, record))
+    await deleteDoc(root)
+  })
+})
 test('reject extra fields, wrong dates, hours, ids and absent subjects', async () => {
   for (const bad of [
     { admin: true },

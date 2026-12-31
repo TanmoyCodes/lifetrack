@@ -68,7 +68,10 @@ service cloud.firestore {
   }
   match /users/{uid} {
    function owner(){ return request.auth != null && request.auth.uid==uid; }
-   function writable(){ return owner() && !exists(/databases/$(database)/documents/users/$(uid)); }
+   function writable(){
+    let root = /databases/$(database)/documents/users/$(uid);
+    return owner() && (!exists(root) || get(root).data.get('deleting', false) != true);
+   }
    // A deletion lock prevents stale clients from recreating records while a user is erased.
    allow create,update: if owner() && request.auth.token.auth_time * 1000 > request.time.toMillis() - 300000
     && request.resource.data=={'deleting':true};
