@@ -45,9 +45,21 @@ test('bulk, edit, study validation, subject reuse, delete, undo, navigation and 
   await button(p, 'Today').click()
   await nav(p, 'Calendar')
   await expect(p.getByRole('link', { name: /SQL/ })).toBeVisible()
+  await expect(p.locator('.calendar .partial')).toHaveCount(1)
+  await expect(p.locator('.calendar .emptyDay').first()).toBeVisible()
   await nav(p, 'Analytics')
   await expect(p.getByText(/7 of 168/)).toBeVisible()
   expect(await p.locator('.recharts-line').count()).toBeGreaterThan(0)
+  expect(await p.locator('.recharts-label-list text').count()).toBeGreaterThan(0)
+  const allocation = p
+    .locator('section')
+    .filter({ has: p.getByRole('heading', { name: 'Time allocation' }) })
+  await expect(allocation.locator('tbody tr').nth(0)).toContainText('Sleep')
+  await expect(allocation.locator('tbody tr').nth(1)).toContainText('Study')
+  const zeroHours = allocation.locator('details')
+  await expect(zeroHours).not.toHaveAttribute('open', '')
+  await zeroHours.locator('summary').click()
+  await expect(zeroHours).toHaveAttribute('open', '')
   await p.getByRole('combobox', { name: 'Period', exact: true }).selectOption('Yearly')
   await expect(p.locator('.heat button')).toHaveCount(
     new Date(new Date().getFullYear(), 1, 29).getMonth() === 1 ? 366 : 365,
@@ -55,6 +67,10 @@ test('bulk, edit, study validation, subject reuse, delete, undo, navigation and 
   await button(p, 'Study').click()
   await expect(p.getByText('Top subject')).toBeVisible()
   await expect(p.locator('body')).toContainText('SQL')
+  await nav(p, 'Today')
+  await p.locator('.metric').first().click()
+  await expect(p.locator('.hourCell')).toHaveCount(24)
+  await expect(p.locator('.hourCell').nth(0)).toHaveText('S')
   await nav(p, 'Goals')
   await button(p, 'New goal').click()
   await button(p, 'Save goal').click()
@@ -82,7 +98,10 @@ test('export, clear, import, dark mode and mobile layout', async ({ page: p }) =
   await p.getByRole('combobox', { name: 'Font' }).selectOption('System')
   await expect(p.locator('html')).toHaveAttribute('data-font', 'System')
   expect(
-    await p.locator('.secondary').first().evaluate((el) => getComputedStyle(el).color),
+    await p
+      .locator('.secondary')
+      .first()
+      .evaluate((el) => getComputedStyle(el).color),
   ).toBe('rgb(34, 184, 207)')
   await p.reload()
   await nav(p, 'Settings')
@@ -97,6 +116,13 @@ test('export, clear, import, dark mode and mobile layout', async ({ page: p }) =
   expect(
     await p.locator('html').evaluate((el) => getComputedStyle(el).getPropertyValue('--bg').trim()),
   ).toBe('#0e1729')
+  await p.getByRole('combobox', { name: 'Appearance' }).selectOption('Time of day')
+  await nav(p, 'Today')
+  const phase = await p.locator('.landscape').getAttribute('data-phase')
+  expect(['morning', 'afternoon', 'evening', 'night']).toContain(phase)
+  if (phase === 'night') await expect(p.locator('html')).toHaveClass('dark')
+  else await expect(p.locator('html')).not.toHaveClass('dark')
+  await nav(p, 'Settings')
   await button(p, 'Export or restore').click()
   const download = p.waitForEvent('download')
   await button(p, 'JSON').click()
@@ -112,6 +138,12 @@ test('export, clear, import, dark mode and mobile layout', async ({ page: p }) =
   await button(p, 'Restore backup').click()
   await nav(p, 'Today')
   await expect(slots(p).nth(5)).toContainText('Sleep')
+  await p.getByRole('combobox', { name: 'Timeline filter' }).selectOption('Unlogged')
+  await expect(p.getByRole('combobox', { name: 'Timeline filter' })).toHaveValue('Unlogged')
+  await p.reload()
+  await expect(p.getByRole('combobox', { name: 'Timeline filter' })).toHaveValue('Unlogged')
+  await p.getByRole('combobox', { name: 'Timeline filter' }).selectOption('All hours')
+  await p.setViewportSize({ width: 390, height: 844 })
   const quickLogTop = await p
     .locator('.dashboard aside > section')
     .first()
@@ -120,6 +152,13 @@ test('export, clear, import, dark mode and mobile layout', async ({ page: p }) =
     .locator('.dashboard > .timeline')
     .evaluate((el) => el.getBoundingClientRect().top)
   expect(quickLogTop).toBeLessThan(timelineTop)
+  const timelineBottom = await p
+    .locator('.dashboard > .timeline')
+    .evaluate((el) => el.getBoundingClientRect().bottom)
+  const goalsTop = await p
+    .locator('.dashboard > .goalPanel')
+    .evaluate((el) => el.getBoundingClientRect().top)
+  expect(goalsTop).toBeGreaterThan(timelineBottom)
   for (const width of [360, 390, 768, 1024, 1440]) {
     await p.setViewportSize({ width, height: 844 })
     expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
@@ -228,6 +267,8 @@ test('templates, prior day copy, all 24 slots and goal editing', async ({ page: 
   await p.getByLabel('Target hours').fill('8')
   await button(p, 'Save goal').click()
   await expect(p.getByText('7h left')).toBeVisible()
+  await nav(p, 'Calendar')
+  await expect(p.locator('.calendar .full')).toHaveCount(1)
 })
 test('users can add personal study subjects and activities with icons', async ({ page: p }) => {
   await slots(p).first().click()

@@ -91,7 +91,7 @@ export default function Settings() {
             <h2>Preferences</h2>
             <Select
               title="Appearance"
-              options={['System', 'Light', 'Dark']}
+              options={['System', 'Light', 'Dark', 'Time of day']}
               value={p.theme}
               onChange={(v) => settings({ theme: v as Preferences['theme'] })}
             />

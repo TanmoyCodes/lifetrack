@@ -690,8 +690,18 @@ main {
 .dashboard {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(285px, 31%);
+  grid-template-areas: 'timeline quick' 'timeline goals';
   gap: 20px;
   align-items: start;
+}
+.dashboard > .timeline {
+  grid-area: timeline;
+}
+.dashboard > .quickPanel {
+  grid-area: quick;
+}
+.dashboard > .goalPanel {
+  grid-area: goals;
 }
 .timeline {
   overflow: hidden;
@@ -703,6 +713,15 @@ main {
   font-size: 12px;
   min-height: 34px;
   padding: 5px 9px;
+}
+.hourCell {
+  display: grid;
+  min-width: 0;
+  place-items: center;
+  color: white;
+  font-size: 11px;
+  font-weight: 700;
+  text-shadow: 0 1px 2px #0008;
 }
 .timeline .link {
   font-size: 12px;
@@ -907,12 +926,29 @@ dialog button[aria-label='Close'] {
   gap: 2px;
   background: var(--hover);
 }
+.calendar .emptyDay {
+  background: #fee2e2;
+  color: #991b1b;
+}
 .calendar .partial {
-  background: var(--tint);
+  background: #fef3c7;
+  color: #854d0e;
 }
 .calendar .full {
-  background: var(--accent-strong);
+  background: #15803d;
   color: white;
+}
+.dark .calendar .emptyDay {
+  background: #4b202a;
+  color: #fecdd3;
+}
+.dark .calendar .partial {
+  background: #4b3b1b;
+  color: #fde68a;
+}
+.dark .calendar .full {
+  background: #166534;
+  color: #dcfce7;
 }
 .full small {
   color: white;
@@ -1127,12 +1163,7 @@ td i {
   }
   .dashboard {
     grid-template-columns: 1fr;
-  }
-  .dashboard aside {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    align-items: start;
-    order: -1;
+    grid-template-areas: 'quick' 'timeline' 'goals';
   }
   .toast {
     bottom: calc(85px + env(safe-area-inset-bottom));
@@ -1295,7 +1326,7 @@ td i {
   }
   .columns,
   .chartGrid,
-  .dashboard aside {
+  .dashboard {
     grid-template-columns: 1fr;
   }
   .calendar {

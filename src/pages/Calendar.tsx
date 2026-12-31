@@ -79,7 +79,8 @@ export default function Calendar() {
                 to={'/?date=' + d}
                 aria-label={label(d) + ', ' + c + 'h logged, ' + st + 'h study'}
                 className={
-                  (c === 24 ? 'full' : c ? 'partial' : '') + (now.date === d ? ' selected' : '')
+                  (c === 24 ? 'full' : c ? 'partial' : 'emptyDay') +
+                  (now.date === d ? ' selected' : '')
                 }
               >
                 <b>{+d.slice(-2)}</b>

@@ -13,6 +13,8 @@ import {
   activityInfo,
   customActivityId,
   custom,
+  dayPhase,
+  isNightHour,
 } from '../model'
 import {
   adjacent,
@@ -50,6 +52,20 @@ const goal: Goal = {
   start: '2028-02-28',
 }
 describe('local dates', () => {
+  it('assigns the four day phases and night theme boundary', () => {
+    expect([5, 6, 11, 12, 16, 17, 18, 19, 23].map(dayPhase)).toEqual([
+      'night',
+      'morning',
+      'morning',
+      'afternoon',
+      'afternoon',
+      'evening',
+      'evening',
+      'night',
+      'night',
+    ])
+    expect([5, 6, 18, 19].map(isNightHour)).toEqual([true, false, false, true])
+  })
   it('handles leap days and year boundaries', () => {
     expect(length(bounds('Yearly', date, 1)) * 24).toBe(8784)
     expect(length(bounds('Yearly', '2100-03-01', 1)) * 24).toBe(8760)
@@ -91,7 +107,9 @@ describe('hourly log and synchronization', () => {
   it('accepts and counts user-defined activities without preset study subjects', () => {
     const key = '33333333-3333-3333-3333-333333333333'
     const id = customActivityId(key)
-    const items = { [key]: { kind: 'activity' as const, name: 'Gardening', icon: 'family' as const } }
+    const items = {
+      [key]: { kind: 'activity' as const, name: 'Gardening', icon: 'family' as const },
+    }
     const customEntry: Entry = { activity: id, subject: null, note: '' }
     const customDays: Days = {
       [date]: { date, timezone, entries: { '00': customEntry } },
@@ -108,16 +126,18 @@ describe('settings', () => {
   it('defaults the color theme for existing preferences and rejects unsupported palettes', () => {
     const existing = Object.fromEntries(
       Object.entries(defaults).filter(
-        ([key]) => !['colorTheme', 'iconColor', 'font'].includes(key),
+        ([key]) => !['colorTheme', 'iconColor', 'font', 'timelineFilter'].includes(key),
       ),
     )
     expect(settingsSchema.parse(existing)).toMatchObject({
       colorTheme: 'Forest',
       iconColor: 'Activity colors',
       font: 'Inter',
+      timelineFilter: 'All hours',
     })
     expect(
-      settingsSchema.safeParse({ ...defaults, colorTheme: 'Unknown', iconColor: 'Unknown' }).success,
+      settingsSchema.safeParse({ ...defaults, colorTheme: 'Unknown', iconColor: 'Unknown' })
+        .success,
     ).toBe(false)
     expect(settingsSchema.safeParse({ ...defaults, font: 'Comic' }).success).toBe(false)
   })

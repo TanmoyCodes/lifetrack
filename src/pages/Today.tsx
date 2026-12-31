@@ -17,7 +17,7 @@ import {
   CheckCircle2,
 } from 'lucide-react'
 import { type Activity, activityInfo, hours, goals, dateSchema } from '../model'
-import { useLife, useRange, logDay, notify } from '../store'
+import { useLife, useRange, logDay, notify, settings } from '../store'
 import { shift, label, time, count, assign } from '../services/stats'
 import { Icon, Ring, DateInput, Arrows, GoalLine, Skeleton } from '../components/ui'
 import { Editor, Templates } from '../components/Editor'
@@ -32,11 +32,12 @@ export default function Today() {
   const [editor, edit] = useState<number>(),
     [templates, show] = useState(false)
   const [preset, setPreset] = useState<Activity>()
-  const [filter, setFilter] = useState(false)
+  const filter = prefs.timelineFilter === 'Unlogged'
+  const setFilter = (value: boolean) =>
+    void settings({ timelineFilter: value ? 'Unlogged' : 'All hours' })
   const current = useRef<HTMLButtonElement>(null)
   const go = (s: string) => {
     edit(undefined)
-    setFilter(false)
     setParams(s === now.date ? {} : { date: s })
   }
   const entries = days[date]?.entries || {},
@@ -142,7 +143,6 @@ export default function Today() {
                     <button
                       className="link"
                       onClick={() => {
-                        setFilter(false)
                         requestAnimationFrame(() =>
                           current.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }),
                         )
@@ -209,7 +209,7 @@ export default function Today() {
                 )
               })}
             </section>
-            <aside className="stack">
+            <aside className="quickPanel">
               <section className="card pad stack">
                 <div className="between">
                   <h2>Quick log</h2>
@@ -248,28 +248,28 @@ export default function Today() {
                   <Copy /> Copy previous day
                 </button>
               </section>
-              {prefs.showGoals && (
-                <section className="card pad stack">
-                  <div className="between">
-                    <h2>Daily goals</h2>
-                    <Link className="link" to="/goals">
-                      Manage <ChevronRight size={15} />
+            </aside>
+            {prefs.showGoals && (
+              <section className="card pad stack goalPanel">
+                <div className="between">
+                  <h2>Daily goals</h2>
+                  <Link className="link" to="/goals">
+                    Manage <ChevronRight size={15} />
+                  </Link>
+                </div>
+                {daily.length ? (
+                  daily.map(([k, g]) => <GoalLine key={k} g={g} days={days} r={[date, date]} />)
+                ) : (
+                  <div className="empty">
+                    <Target />
+                    <p>Set a daily target to see your progress here.</p>
+                    <Link className="link" to="/goals?new=1">
+                      <Plus /> Add a goal
                     </Link>
                   </div>
-                  {daily.length ? (
-                    daily.map(([k, g]) => <GoalLine key={k} g={g} days={days} r={[date, date]} />)
-                  ) : (
-                    <div className="empty">
-                      <Target />
-                      <p>Set a daily target to see your progress here.</p>
-                      <Link className="link" to="/goals?new=1">
-                        <Plus /> Add a goal
-                      </Link>
-                    </div>
-                  )}
-                </section>
-              )}
-            </aside>
+                )}
+              </section>
+            )}
           </div>
         </>
       )}

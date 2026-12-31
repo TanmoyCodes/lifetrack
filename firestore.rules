@@ -39,15 +39,17 @@ service cloud.firestore {
     && slot(m.get('23',blank));
   }
   function settings(d) {
-   return d.keys().hasOnly(['kind','name','theme','colorTheme','iconColor','font','timezone','week','clock','period','alerts','time','showGoals'])
+   return d.keys().hasOnly(['kind','name','theme','colorTheme','iconColor','font','timezone','week','clock','period','alerts','time','timelineFilter','showGoals'])
     && (!d.keys().hasAny(['colorTheme']) || d.colorTheme in ['Forest','Ocean','Violet','Rose','Amber'])
     && (!d.keys().hasAny(['iconColor']) || d.iconColor in ['Activity colors','Theme color','Forest','Ocean','Violet','Rose','Amber'])
     && (!d.keys().hasAny(['font']) || d.font in ['Inter','System','Serif'])
     && d.kind == 'settings' && text(d.name) && timezone(d.timezone)
-    && d.theme in ['Light','Dark','System'] && d.week in [0,1] && d.clock in ['12','24']
+    && d.theme in ['Light','Dark','System','Time of day'] && d.week in [0,1] && d.clock in ['12','24']
     && d.period in ['Daily','Weekly','Monthly','Quarterly','Yearly','All time','Custom']
     && d.alerts is list && d.alerts.size()<=5 && d.alerts.hasOnly(['Missing hours','Evening review','Study goal','Weekly review','Study streak'])
-    && d.time.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$') && d.showGoals is bool;
+    && d.time.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$')
+    && (!d.keys().hasAny(['timelineFilter']) || d.timelineFilter in ['All hours','Unlogged'])
+    && d.showGoals is bool;
   }
   function goal(d) {
    return d.keys().hasOnly(['kind','cycle','activity','subject','active','target','limit','start'])

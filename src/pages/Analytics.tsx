@@ -44,6 +44,7 @@ import { allDates } from '../services/repository'
 import { Arrows, DateInput, Ring, GoalLine, Skeleton, Bar as Meter } from '../components/ui'
 import Heatmap from '../components/Heatmap'
 const colors = ['#8854ce', '#167c61', '#3175d5', '#d06c1e', '#bd4777', '#168ca7', '#626fc2']
+const pointLabel = { position: 'right' as const, fill: 'var(--ink)', fontSize: 10 }
 const pct = (n: number, d: number) => (d ? ((100 * n) / d).toFixed(2) + '%' : '0%')
 function groups(
   days: Days,
@@ -189,6 +190,14 @@ export default function Analytics() {
       current: t[i],
       previous: past.totals[i] || 0,
     }))
+  const allocation = activityList
+    .filter((i) => t[i] > 0)
+    .sort(
+      (a, b) => t[b] - t[a] || activityInfo(a, items)[0].localeCompare(activityInfo(b, items)[0]),
+    )
+  const unusedActivities = activityList
+    .filter((i) => !t[i])
+    .sort((a, b) => activityInfo(a, items)[0].localeCompare(activityInfo(b, items)[0]))
   const goalList = goals(items).filter(
     ([, g]) =>
       g.cycle === period && g.active && g.start <= r[1] && (!study || g.activity === 'study'),
@@ -361,14 +370,20 @@ export default function Analytics() {
                   return (
                     <Link
                       key={h}
-                      className="grow h-12 rounded-sm"
+                      className="grow h-12 rounded-sm hourCell"
                       style={{
                         background: e ? activityInfo(e.activity, items)[1] : 'var(--track)',
                       }}
                       aria-label={title}
                       title={title}
                       to={'/?date=' + r[0]}
-                    />
+                    >
+                      {e && (
+                        <span aria-hidden="true">
+                          {activityInfo(e.activity, items)[0].trim().charAt(0).toUpperCase()}
+                        </span>
+                      )}
+                    </Link>
                   )
                 })}
               </div>
@@ -444,6 +459,7 @@ export default function Analytics() {
                             stroke={colors[i % colors.length]}
                             strokeWidth={2}
                             dot={rows.length < 35}
+                            label={rows.length <= 14 ? pointLabel : false}
                             isAnimationActive={false}
                           />
                         ))}
@@ -463,6 +479,7 @@ export default function Analytics() {
                             stroke={activityInfo(i, items)[1]}
                             strokeWidth={2}
                             dot={rows.length < 35}
+                            label={rows.length <= 14 ? pointLabel : false}
                             isAnimationActive={false}
                           />
                         ))}
@@ -492,6 +509,8 @@ export default function Analytics() {
                             fill="var(--accent)"
                             stroke="var(--accent)"
                             fillOpacity={0.16}
+                            dot={rows.length < 35}
+                            label={rows.length <= 14 ? pointLabel : false}
                           />
                         </AreaChart>
                       </Frame>
@@ -528,7 +547,7 @@ export default function Analytics() {
                   </tr>
                 </thead>
                 <tbody>
-                  {activityList.map((i) => (
+                  {allocation.map((i) => (
                     <tr key={i}>
                       <td>
                         <i style={{ background: activityInfo(i, items)[1] }} />
@@ -541,6 +560,22 @@ export default function Analytics() {
                   ))}
                 </tbody>
               </table>
+              {unusedActivities.length > 0 && (
+                <details>
+                  <summary>Show activities with 0 hours ({unusedActivities.length})</summary>
+                  <div className="scroll mt-3">
+                    {unusedActivities.map((i) => (
+                      <div className="between py-2" key={i}>
+                        <span className="row">
+                          <i style={{ background: activityInfo(i, items)[1] }} />
+                          {activityInfo(i, items)[0]}
+                        </span>
+                        <b>0h</b>
+                      </div>
+                    ))}
+                  </div>
+                </details>
+              )}
               <small>
                 Percentages use all {total} available hours. Daily averages include every day in the
                 period. Consistency counts elapsed dates including today.
@@ -565,6 +600,7 @@ export default function Analytics() {
                     stroke="var(--accent-strong)"
                     strokeWidth={2}
                     dot
+                    label={compare.length <= 8 ? pointLabel : false}
                   />
                   <Line
                     dataKey="previous"
@@ -573,6 +609,7 @@ export default function Analytics() {
                     stroke="var(--secondary)"
                     strokeWidth={2}
                     dot
+                    label={compare.length <= 8 ? pointLabel : false}
                   />
                 </LineChart>
               </Frame>

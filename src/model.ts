@@ -76,6 +76,9 @@ export const periods = [
   'Custom',
 ] as const
 export type Period = (typeof periods)[number]
+export const dayPhase = (hour: number) =>
+  hour < 6 || hour >= 19 ? 'night' : hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening'
+export const isNightHour = (hour: number) => dayPhase(hour) === 'night'
 export const colorThemes = ['Forest', 'Ocean', 'Violet', 'Rose', 'Amber'] as const
 export const iconColors = ['Activity colors', 'Theme color', ...colorThemes] as const
 export const fontOptions = ['Inter', 'System', 'Serif'] as const
@@ -125,7 +128,7 @@ export const reminders = [
 export const settingsSchema = z.strictObject({
   kind: z.literal('settings'),
   name: word,
-  theme: z.enum(['System', 'Light', 'Dark']),
+  theme: z.enum(['System', 'Light', 'Dark', 'Time of day']),
   colorTheme: z.enum(colorThemes).default('Forest'),
   iconColor: z.enum(iconColors).default('Activity colors'),
   font: z.enum(fontOptions).default('Inter'),
@@ -135,6 +138,7 @@ export const settingsSchema = z.strictObject({
   period: z.enum(periods),
   alerts: z.array(z.enum(reminders)).max(5),
   time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+  timelineFilter: z.enum(['All hours', 'Unlogged']).default('All hours'),
   showGoals: z.boolean(),
 })
 export type Settings = z.infer<typeof settingsSchema>
@@ -151,6 +155,7 @@ export const defaults: Settings = {
   period: 'Weekly',
   alerts: [],
   time: '20:00',
+  timelineFilter: 'All hours',
   showGoals: true,
 }
 export const goalSchema = z

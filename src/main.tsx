@@ -15,6 +15,7 @@ import {
 } from 'lucide-react'
 import { registerSW } from 'virtual:pwa-register'
 import { useLife, retry, start } from './store'
+import { isNightHour } from './model'
 import Today from './pages/Today'
 import { Skeleton } from './components/ui'
 import { checkAlerts } from './services/reminders'
@@ -47,7 +48,7 @@ class Recovery extends Component<{ children: ReactNode }, { failed: boolean }> {
   }
 }
 function App() {
-  const { id, ready, prefs, online, pending, synced, error, toast } = useLife()
+  const { id, ready, prefs, now, online, pending, synced, error, toast } = useLife()
   const loc = useLocation()
   useEffect(() => {
     window.scrollTo(0, 0)
@@ -60,12 +61,14 @@ function App() {
     const theme = () =>
       document.documentElement.classList.toggle(
         'dark',
-        prefs.theme === 'Dark' || (prefs.theme === 'System' && media.matches),
+      prefs.theme === 'Dark' ||
+        (prefs.theme === 'System' && media.matches) ||
+        (prefs.theme === 'Time of day' && isNightHour(now.hour)),
       )
     theme()
     media.addEventListener('change', theme)
     return () => media.removeEventListener('change', theme)
-  }, [prefs.theme, prefs.colorTheme, prefs.iconColor, prefs.font])
+  }, [prefs.theme, prefs.colorTheme, prefs.iconColor, prefs.font, now.hour])
   const sync = error
     ? 'Synchronization failed'
     : !online
